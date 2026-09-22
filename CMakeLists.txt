@@ -214,6 +214,7 @@ elseif(TARGET_PLATFORM STREQUAL "stm32")
         -specs=nano.specs
         -T${CMAKE_SOURCE_DIR}/stm32f407.ld
         -Wl,--gc-sections
+        -Wl,--print-memory-usage
         -lc -lm -lgcc
     )
 
