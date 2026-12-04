@@ -1,8 +1,11 @@
+Requires setup 1B, 1C (1D if using the board) (setup v2)
+
 # Installation Guide — ExecuTorch Toolchain Setup
 
-This document covers **one-time environment setup**: installing prerequisites,
-cloning and building ExecuTorch for both the host (Linux or macOS) and the
-Cortex-M4 target. It is shared across any project in this repo that uses
+This document covers **one-time environment setup** for this project:
+building the ExecuTorch runtime with this project's op list for both the host
+(Linux or macOS) and the Cortex-M4 target. Installing the tools and ExecuTorch
+itself is done by the setup parts listed in Section 1. It is shared across any project in this repo that uses
 ExecuTorch — you only need to do this once, then reuse the build for multiple
 projects.
 
@@ -18,156 +21,37 @@ For project-specific usage (exporting the model, building/running
 ## Table of Contents
 
 1. [Prerequisites](#1-prerequisites)
-2. [Clone ExecuTorch](#2-clone-executorch)
-3. [Build ExecuTorch for Python](#3-build-executorch-for-python)
-4. [Build ExecuTorch for the Board](#4-build-executorch-for-the-board)
-5. [Rebuilding After Changing the Op Set](#5-rebuilding-after-changing-the-op-set)
+2. [Build ExecuTorch for the Host](#2-build-executorch-for-the-host)
+3. [Build ExecuTorch for the Board](#3-build-executorch-for-the-board)
+4. [Rebuilding After Changing the Op Set](#4-rebuilding-after-changing-the-op-set)
 
 ---
 
 ## 1. Prerequisites
 
-### Already set up `first_embedded`?
+Do these setup parts first:
 
-If you have already successfully built and tested
-[ColoradoEmbeddedAI/first_embedded](https://github.com/ColoradoEmbeddedAI/first_embedded)
-on this machine, most of this section is done:
+- Setup part 1B (ARM toolchain and Renode): ARM GCC, CMake and Ninja.
+- Setup part 1C (ExecuTorch): the Python 3.12 virtual environment and the
+  pinned ExecuTorch source and Python package.
+- Setup part 1D (STM32F4 Discovery board), only if you flash and debug on
+  the board.
 
-- **Ubuntu 24.04:** nothing to do — the ARM toolchain, `openocd`, `cmake`,
-  `ninja`, and a compatible Python 3 are all already installed. Skip to
-  [Section 2](#2-clone-executorch).
-- **macOS:** you only need the Python that ExecuTorch requires:
+This project also runs `xxd` at configure time. On Ubuntu, install it with
+`sudo apt install xxd`. On macOS it comes with the Xcode Command Line Tools.
 
-  ```bash
-  brew install python@3.12
-  ```
+### Directory layout
 
-  Then skip to [Section 2](#2-clone-executorch).
-
-If you have **not** done `first_embedded` (or the build failed), follow the
-full package list below.
-
-### System packages
-
-#### Linux (Ubuntu 24.04)
-
-```bash
-sudo apt update
-sudo apt install -y \
-    build-essential \
-    cmake \
-    ninja-build \
-    git \
-    python3 python3-pip python3-venv \
-    gcc-arm-none-eabi \
-    binutils-arm-none-eabi \
-    gdb-multiarch \
-    openocd \
-    xxd
-```
-
-Note: Python < 3.13 is required for ExecuTorch. Ubuntu 24.04 defaults to a
-compatible version; Ubuntu 26.04 might not.
-
-#### macOS
-
-Install the Xcode Command Line Tools (provides `git`, `make`, `clang`, `xxd`)
-and [Homebrew](https://brew.sh), then the build tools and ARM toolchain:
-
-```bash
-xcode-select --install
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
-brew install cmake ninja python@3.12
-brew install --cask gcc-arm-embedded      # arm-none-eabi-gcc/g++/gdb + binutils
-brew install open-ocd
-```
-
-macOS notes:
-
-- **Python < 3.13 is required for ExecuTorch.** Homebrew's `python` may be
-  3.13+, so create the venv with `python3.12` explicitly (see
-  [Section 3](#3-build-executorch-for-python)).
-- **No `gdb-multiarch` on macOS.** `arm-none-eabi-gdb` (bundled with the
-  `gcc-arm-embedded` cask) is the equivalent — substitute it wherever
-  [README.md](README.md) says `gdb-multiarch`. On Apple Silicon, `gdb` itself
-  is unreliable; you can also debug with the bundled `lldb` attached to
-  OpenOCD's gdb server.
-- If the `gcc-arm-embedded` cask is blocked by Gatekeeper, run
-  `xattr -dr com.apple.quarantine "$(brew --prefix)/Caskroom/gcc-arm-embedded"`,
-  or install the Arm GNU Toolchain manually from Arm's site.
-- **`nproc` does not exist on macOS.** Each `cmake --build … -j$(nproc)`
-  command below is followed by a commented-out `# macOS` line using
-  `-j$(sysctl -n hw.logicalcpu)` — run that one instead (plain `-j` also
-  works).
-
-### Verify the ARM toolchain
-
-```bash
-arm-none-eabi-gcc --version   # should show 13.x or newer
-openocd --version             # should show 0.12.x
-```
-
-### Hardware
-
-- STM32F407VG Discovery board (or any STM32F407 board)
-- ST-Link debugger (built into the Discovery board)
-- USB cable
-
-### Directory layout this guide produces
+The commands below assume the layout from setup part 1C, plus the two build
+trees this guide adds:
 
 ```
 ~/executorch/
-├── executorch/                  # ExecuTorch source (git clone)
-├── et-env/                      # Python virtual environment
+├── executorch/                  # ExecuTorch source (setup part 1C)
+├── et-env/                      # Python virtual environment (setup part 1C)
 └── executorch-build/
-    ├── host/                    # ExecuTorch built for the host (Linux/macOS)
-    └── cortex-m4/               # ExecuTorch built for STM32
-```
-
----
-
-## 2. Clone ExecuTorch
-
-This guide targets **release/1.2 (v1.2.0)**, the version validated against
-this project. Using a different version may require re-verifying the
-bare-metal gotchas documented in [README.md](README.md).
-
-```bash
-mkdir -p ~/executorch
-cd ~/executorch
-
-git clone -b release/1.2 https://github.com/pytorch/executorch.git executorch
-cd executorch
-
-# Initialize ALL submodules — missing submodules cause CMake errors
-# like "does not contain a CMakeLists.txt file" for flatbuffers, gflags, json
-git submodule sync
-git submodule update --init --recursive
-```
-
-Note: you may see a pip warning like "ERROR: pip's dependency resolver does
-not currently take into account...". This is expected and can be ignored.
-
----
-
-## 3. Build ExecuTorch for Python
-
-### Create the virtual environment
-
-```bash
-cd ~/executorch
-python3 -m venv et-env        # Linux
-# python3.12 -m venv et-env.  # MacOS
-source et-env/bin/activate
-python --version              # confirm 3.12.x
-```
-
-
-When the venv is active, your prompt is prefixed with its name, e.g.:
-
-```
-(et-env) erke9581@ECEE-FAC-L-028:~/executorch$
+    ├── host/                    # ExecuTorch built for the host (Section 2)
+    └── cortex-m4/               # ExecuTorch built for STM32 (Section 3)
 ```
 
 > **Important:** Always activate the venv before running cmake or python
@@ -177,85 +61,13 @@ When the venv is active, your prompt is prefixed with its name, e.g.:
 > tools (`gen_oplist`, etc.). If it finds the system Python instead of the
 > venv Python, you get `ModuleNotFoundError: No module named 'executorch'`.
 
-### Install PyTorch and ExecuTorch
+**`nproc` does not exist on macOS.** Each `cmake --build … -j$(nproc)`
+command below has a `# macOS` line using `-j$(sysctl -n hw.logicalcpu)`.
+Run that one instead (plain `-j` also works).
 
-```bash
-# Install CPU-only PyTorch — the CUDA wheel causes CMake errors on
-# machines without CUDA because Caffe2's CMake config requires CUDA
-# if the wheel was built with it.
-pip install torch torchvision torchaudio \
-    --index-url https://download.pytorch.org/whl/cpu
+---
 
-pip install executorch
-```
-
-On **macOS** the PyTorch wheels are always CPU/MPS (no CUDA variant exists),
-so the `--index-url` is optional — plain
-`pip install torch torchvision torchaudio` works too.
-
-### Build the ExecuTorch Python package
-
-```bash
-cd ~/executorch/executorch
-source ~/executorch/et-env/bin/activate
-
-./install_executorch.sh
-
-# This was needed due to the system getting confused with cmake
-# (on host it was installed, in venv it gets installed again).
-# This makes sure we use the one inside the venv. No harm doing it.
-hash -r
-```
-
-#### If it Errors on macOS: patch the bundled `flatcc` first, then rerun install_executorch.sh
-
-On recent macOS + Xcode (tested on macOS 15/26 with Apple Clang 17), the
-vendored `flatcc` library in `release/1.2` fails to build:
-
-```
-flatcc/portable/pprintint.h:388:13: error: implicit conversion loses integer
-  precision ... [-Werror,-Wimplicit-int-conversion-on-negation]
-grisu3_print.h:186:33: error: initializer-string for character array is too
-  long ... [-Werror,-Wunterminated-string-initialization]
-make[6]: *** [.../flatccrt.dir/json_printer.c.o] Error 1
-```
-
-`install_executorch.sh` then aborts with
-`Failed building wheel for executorch`. Newer Clang promotes two warnings to
-errors and `flatcc`'s build sets `-Werror`. Disable it in **both** places
-ExecuTorch builds `flatcc`, by editing
-`~/executorch/executorch/third-party/CMakeLists.txt`:
-
-```cmake
-# 1. In the ExternalProject_Add(flatcc_ep ...) CMAKE_ARGS list, add one line:
-# (note teh first two lines are for reference to find where to add the needed line)
-  CMAKE_ARGS -DFLATCC_RTONLY=OFF
-             -DFLATCC_TEST=OFF
-             -DFLATCC_ALLOW_WERROR=OFF          # <-- add this
-             ...
-
-# 2. Next to the other set(FLATCC_* ... CACHE BOOL "") lines just before
-#    add_subdirectory(flatcc), add:
-set(FLATCC_ALLOW_WERROR OFF CACHE BOOL "")      # <-- add this
-```
-
-Then run `./install_executorch.sh` (Linux users skip straight to it).
-
-> This edits vendored third-party code. `git submodule update` in the
-> ExecuTorch tree will revert it — re-apply if that happens. Upstream
-> `flatcc` has since fixed this, so a newer ExecuTorch release would not
-> need the patch.
-
-If `pip install executorch` above pulled a newer wheel (e.g. `1.4.1`) than
-the `release/1.2` source, `install_executorch.sh` replaces it with the
-source build (`1.2.0a0`) once it succeeds. Confirm afterwards:
-
-```bash
-pip show executorch | grep Version          # expect 1.2.0a0
-python -c "from executorch.extension.pybindings import portable_lib"  # no error
-```
-
-### Build the ExecuTorch runtime for the host (Linux/macOS)
+## 2. Build ExecuTorch for the Host
 
 ```bash
 source ~/executorch/et-env/bin/activate
@@ -312,17 +124,17 @@ cmake -LA -N ~/executorch/executorch-build/host | grep -E \
 ```
 
 The `EXECUTORCH_SELECT_OPS_LIST` flag lists the ops needed by this project's
-model. See [Section 5](#5-rebuilding-after-changing-the-op-set) if your model
+model. See [Section 4](#4-rebuilding-after-changing-the-op-set) if your model
 needs different ops.
 
 ---
 
-## 4. Build ExecuTorch for the Board
+## 3. Build ExecuTorch for the Board
 
 ### Create the ARM toolchain file
 
 ExecuTorch's release/1.2 branch does not ship a Cortex-M4 toolchain file.
-Create it manually.  Note: replace /path/to/first_et_project with the path where the cloned repo [ColoradoEmbeddedAI/first_et_project](https://github.com/ColoradoEmbeddedAI/first_et_project) resides locally:
+Create it manually.  Note: replace /path/to/first_et_project with the path where your clone of this repo resides:
 
 ```bash
 mkdir -p ~/executorch/executorch/cmake/toolchains
@@ -453,7 +265,7 @@ the shell) or a full absolute path instead. `CMakePresets.json` uses
 
 ---
 
-## 5. Rebuilding After Changing the Op Set
+## 4. Rebuilding After Changing the Op Set
 
 If you change the model (in a downstream project) such that it needs
 different operators, you must update `EXECUTORCH_SELECT_OPS_LIST` and
@@ -469,13 +281,13 @@ source ~/executorch/et-env/bin/activate
 # 1. Re-configure and rebuild the host tree with the new op list
 cmake -S ~/executorch/executorch -B ~/executorch/executorch-build/host \
   -DEXECUTORCH_SELECT_OPS_LIST="aten::mul.out,aten::add.out,<...new ops...>" \
-  # ...(all other flags from Section 3 unchanged)
+  # ...(all other flags from Section 2 unchanged)
 cmake --build ~/executorch/executorch-build/host -j$(nproc)
 
 # 2. Re-configure and rebuild the cortex-m4 tree with the new op list
 cmake -S ~/executorch/executorch -B ~/executorch/executorch-build/cortex-m4 \
   -DEXECUTORCH_SELECT_OPS_LIST="aten::mul.out,aten::add.out,<...new ops...>" \
-  # ...(all other flags from Section 4 unchanged)
+  # ...(all other flags from Section 3 unchanged)
 cmake --build ~/executorch/executorch-build/cortex-m4 -j$(nproc)
 cmake --build ~/executorch/executorch-build/cortex-m4 \
   --target executorch_selected_kernels -j$(nproc)

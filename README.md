@@ -1,12 +1,16 @@
+Requires setup 1B, 1C (1D if using the board) (setup v2)
+
 # ExecuTorch on STM32F407 — Bare-Metal Getting Started Guide
 
 Running PyTorch inference on a Cortex-M4 microcontroller with no OS, using
 ExecuTorch (release/1.2) and the STM32F407VG Discovery board.
 
-For one-time environment setup (installing prerequisites, cloning and
-building ExecuTorch for host and Cortex-M4), see
-[README-installation.md](README-installation.md). This document assumes that
-setup is already done.
+Install the tools and ExecuTorch with setup parts 1B (ARM toolchain and
+Renode) and 1C (ExecuTorch); flashing and debugging on the board also need
+setup part 1D (STM32F4 Discovery board). Then build the ExecuTorch runtime
+for this project as described in
+[README-installation.md](README-installation.md). This document assumes
+both are done.
 
 ---
 
@@ -24,8 +28,8 @@ setup is already done.
 
 ```
 ~/executorch/                          # see README-installation.md
-├── executorch/                        # ExecuTorch source (git clone)
-├── et-env/                            # Python virtual environment
+├── executorch/                        # ExecuTorch source (setup part 1C)
+├── et-env/                            # Python virtual environment (setup part 1C)
 └── executorch-build/
     ├── host/                          # ExecuTorch built for Linux
     └── cortex-m4/                     # ExecuTorch built for STM32
