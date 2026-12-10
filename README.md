@@ -1,13 +1,13 @@
-Requires setup 1B, 1C (1D if using the board) (setup v2)
+Requires setup [1B](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1B-arm-toolchain-and-renode.md), [1C](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1C-executorch.md) ([1D](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1D-stm32f4-discovery-board.md) if using the board) ([setup v2](https://github.com/ColoradoEmbeddedAI/setup))
 
 # ExecuTorch on STM32F407 — Bare-Metal Getting Started Guide
 
 Running PyTorch inference on a Cortex-M4 microcontroller with no OS, using
 ExecuTorch (release/1.2) and the STM32F407VG Discovery board.
 
-Install the tools and ExecuTorch with setup parts 1B (ARM toolchain and
-Renode) and 1C (ExecuTorch); flashing and debugging on the board also need
-setup part 1D (STM32F4 Discovery board). Then build the ExecuTorch runtime
+Install the tools and ExecuTorch with setup parts [1B (ARM toolchain and
+Renode)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1B-arm-toolchain-and-renode.md) and [1C (ExecuTorch)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1C-executorch.md); flashing and debugging on the board also need
+setup part [1D (STM32F4 Discovery board)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1D-stm32f4-discovery-board.md). Then build the ExecuTorch runtime
 for this project as described in
 [README-installation.md](README-installation.md). This document assumes
 both are done.
