@@ -3,13 +3,14 @@
   "configurePresets": [
     {
       "name": "host",
-      "displayName": "Linux host (debug)",
+      "displayName": "Host: Linux or macOS (debug)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/host",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "TARGET_PLATFORM": "host",
-        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/host"
+        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/host",
+        "ET_KERNELS_DIR": "$env{HOME}/executorch/executorch-build/host-first_et"
       }
     },
     {
@@ -21,7 +22,8 @@
         "CMAKE_BUILD_TYPE": "MinSizeRel",
         "TARGET_PLATFORM": "stm32",
         "CMAKE_TOOLCHAIN_FILE": "$env{HOME}/executorch/executorch/cmake/toolchains/arm-none-eabi.cmake",
-        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/cortex-m4"
+        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/cortex-m4",
+        "ET_KERNELS_DIR": "$env{HOME}/executorch/executorch-build/cortex-m4-first_et"
       }
     }
   ],

@@ -1,0 +1,19 @@
+# Runs first_et_project's firmware in Renode with a GDB server, in place of
+# the board + OpenOCD. Run from the project directory after building the
+# stm32 preset:
+#   renode --console scripts/first_et_gdb.resc
+# then attach GDB from another terminal (see README.md, "Run in Renode").
+
+# Create a fresh machine
+mach create
+
+# STM32F4 Discovery platform with the CCM RAM region this firmware uses for
+# its ExecuTorch memory pools (Renode's stock platform has no CCM RAM)
+machine LoadPlatformDescription @platforms/stm32f4_discovery_full.repl
+
+# Load the firmware ELF (code, data and debug symbols)
+sysbus LoadELF @build/stm32/firmware.elf
+
+# Start the GDB server on port 3333. The CPU stays halted until GDB
+# connects and continues.
+machine StartGdbServer 3333

@@ -7,7 +7,7 @@ project(stm32_executorch CXX C ASM)
 if(NOT DEFINED TARGET_PLATFORM)
     message(FATAL_ERROR
         "TARGET_PLATFORM must be set. Use a CMake preset:\n"
-        "  cmake --preset host   (Linux debug)\n"
+        "  cmake --preset host   (Linux or macOS host, debug)\n"
         "  cmake --preset stm32  (STM32F407 bare-metal)")
 endif()
 
@@ -20,8 +20,21 @@ endif()
 # #include "executorch/runtime/..." resolves correctly.
 set(EXECUTORCH_SRC_DIR "$ENV{HOME}/executorch")
 
+# This project's selective kernels library (only the ops tiny_model.pte uses)
+# lives in its own build tree, so the shared trees of setup part 1C stay
+# untouched. Every other ExecuTorch library comes from EXECUTORCH_BUILD_DIR.
+if(NOT DEFINED ET_KERNELS_DIR)
+    set(ET_KERNELS_DIR ${EXECUTORCH_BUILD_DIR})
+endif()
+if(NOT EXISTS ${ET_KERNELS_DIR}/libexecutorch_selected_kernels.a)
+    message(FATAL_ERROR
+        "${ET_KERNELS_DIR}/libexecutorch_selected_kernels.a not found.\n"
+        "Build this project's kernels library first: see README-installation.md.")
+endif()
+
 message(STATUS "TARGET_PLATFORM:      ${TARGET_PLATFORM}")
 message(STATUS "EXECUTORCH_BUILD_DIR: ${EXECUTORCH_BUILD_DIR}")
+message(STATUS "ET_KERNELS_DIR:       ${ET_KERNELS_DIR}")
 message(STATUS "EXECUTORCH_SRC_DIR:   ${EXECUTORCH_SRC_DIR}")
 
 set(ET_LIB_DIR ${EXECUTORCH_BUILD_DIR})
@@ -31,7 +44,7 @@ set(ET_LIB_DIR ${EXECUTORCH_BUILD_DIR})
 #                                                                      #
 #  These are pre-built in EXECUTORCH_BUILD_DIR.                       #
 #  We use STATIC IMPORTED rather than find_package because            #
-#  ExecuTorch 1.3.0 does not install a CMake config file.            #
+#  ExecuTorch v1.2.0 does not install a CMake config file.           #
 # ------------------------------------------------------------------ #
 
 add_library(executorch_core STATIC IMPORTED)
@@ -44,7 +57,7 @@ set_target_properties(executorch PROPERTIES
 
 add_library(executorch_selected_kernels STATIC IMPORTED)
 set_target_properties(executorch_selected_kernels PROPERTIES
-    IMPORTED_LOCATION ${ET_LIB_DIR}/libexecutorch_selected_kernels.a)
+    IMPORTED_LOCATION ${ET_KERNELS_DIR}/libexecutorch_selected_kernels.a)
 
 add_library(portable_kernels STATIC IMPORTED)
 set_target_properties(portable_kernels PROPERTIES
@@ -68,7 +81,7 @@ set(ET_INCLUDES
 )
 
 # ------------------------------------------------------------------ #
-#  Host (Linux) build                                                  #
+#  Host (Linux or macOS) build                                         #
 # ------------------------------------------------------------------ #
 if(TARGET_PLATFORM STREQUAL "host")
 
