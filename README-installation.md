@@ -29,13 +29,13 @@ For project-specific usage (exporting the model, building/running
 
 Do these setup parts first:
 
-- Setup part 1B (ARM toolchain and Renode): ARM GCC, CMake and Ninja.
-- Setup part 1C (ExecuTorch): the Python 3.12 virtual environment, the
+- Setup part [1B (ARM toolchain and Renode)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1B-arm-toolchain-and-renode.md): ARM GCC, CMake and Ninja.
+- Setup part [1C (ExecuTorch)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1C-executorch.md): the Python 3.12 virtual environment, the
   pinned ExecuTorch source and Python package, the shared ExecuTorch builds
   in `~/executorch/executorch-build/host` and `cortex-m4`, and the Cortex-M4
   toolchain file (step 7). This repo's `arm-none-eabi.cmake` is the same
   file; you don't need to copy it again.
-- Setup part 1D (STM32F4 Discovery board), only if you flash and debug on
+- Setup part [1D (STM32F4 Discovery board)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1D-stm32f4-discovery-board.md), only if you flash and debug on
   the board.
 
 This project also runs `xxd` at configure time. On Ubuntu and WSL, install it
