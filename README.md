@@ -7,10 +7,11 @@ ExecuTorch (v1.2.0) and the STM32F407VG Discovery board.
 
 Install the tools and ExecuTorch with setup parts [1B (ARM toolchain and
 Renode)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1B-arm-toolchain-and-renode.md) and [1C (ExecuTorch)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1C-executorch.md); flashing and debugging on the board also need
-setup part [1D (STM32F4 Discovery board)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1D-stm32f4-discovery-board.md). Then build this project's ExecuTorch
-kernels library as described in
-[README-installation.md](README-installation.md). This document assumes
-both are done.
+setup part [1D (STM32F4 Discovery board)](https://github.com/ColoradoEmbeddedAI/setup/blob/main/parts/1D-stm32f4-discovery-board.md). Nothing else needs
+building first: setup 1C's shared ExecuTorch trees already contain the three
+ops this model uses ([README-installation.md](README-installation.md)
+explains this, and what to do if you change the model's ops). This document
+assumes the setup parts are done.
 
 ---
 
@@ -32,10 +33,8 @@ both are done.
 ├── executorch/                        # ExecuTorch source (setup part 1C)
 ├── et-env/                            # Python virtual environment (setup part 1C)
 └── executorch-build/
-    ├── host/                          # shared host runtime (setup part 1C)
-    ├── cortex-m4/                     # shared STM32 runtime (setup part 1C)
-    ├── host-first_et/                 # this project's host kernels
-    └── cortex-m4-first_et/            # this project's STM32 kernels
+    ├── host/                          # shared host build (setup part 1C)
+    └── cortex-m4/                     # shared STM32 build (setup part 1C)
 
 first_et_project/                      # this project
 ├── CMakeLists.txt
@@ -59,10 +58,10 @@ first_et_project/                      # this project
     └── stm32/                         # cmake --preset stm32 output
 ```
 
-`CMakePresets.json` takes the kernels library from this project's trees
-(`ET_KERNELS_DIR`, `host-first_et` and `cortex-m4-first_et`) and every other
-ExecuTorch library from the shared trees (`EXECUTORCH_BUILD_DIR`, `host` and
-`cortex-m4`). Update it if your paths differ.
+`CMakePresets.json` takes every ExecuTorch library, the kernels library
+included, from the shared trees (`EXECUTORCH_BUILD_DIR`, `host` and
+`cortex-m4`). Update it if your paths differ. If you change the model's ops,
+see [README-installation.md](README-installation.md), Section 2.
 
 ### Relationship to `../first_embedded`
 
@@ -717,13 +716,14 @@ registration and implementation for every op, totaling ~10MB.
 **Fix:** Build and link `executorch_selected_kernels` instead:
 
 ```bash
-cmake --build ~/executorch/executorch-build/cortex-m4-first_et \
+cmake --build ~/executorch/executorch-build/cortex-m4 \
   --target executorch_selected_kernels -j$(nproc)   # macOS: -j$(sysctl -n hw.logicalcpu)
 ```
 
 The library is at:
-`~/executorch/executorch-build/cortex-m4-first_et/libexecutorch_selected_kernels.a`
-(see [README-installation.md](README-installation.md), Section 3).
+`~/executorch/executorch-build/cortex-m4/libexecutorch_selected_kernels.a`
+(built by setup part 1C, step 7; for your own op list see
+[README-installation.md](README-installation.md), Section 2).
 
 With 3 ops selected, the resulting binary is about 90 KB of text — fits easily.
 
@@ -819,7 +819,7 @@ variants for ExecuTorch execution.
 
 Verify by checking the generated registration file after ExecuTorch builds:
 ```bash
-grep "Kernel(" ~/executorch/executorch-build/cortex-m4-first_et/executorch_selected_kernels/RegisterCodegenUnboxedKernelsEverything.cpp
+grep "Kernel(" ~/executorch/executorch-build/cortex-m4/executorch_selected_kernels/RegisterCodegenUnboxedKernelsEverything.cpp
 ```
 Should show one `Kernel(` line per op.
 

@@ -9,8 +9,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "TARGET_PLATFORM": "host",
-        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/host",
-        "ET_KERNELS_DIR": "$env{HOME}/executorch/executorch-build/host-first_et"
+        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/host"
       }
     },
     {
@@ -22,8 +21,7 @@
         "CMAKE_BUILD_TYPE": "MinSizeRel",
         "TARGET_PLATFORM": "stm32",
         "CMAKE_TOOLCHAIN_FILE": "$env{HOME}/executorch/executorch/cmake/toolchains/arm-none-eabi.cmake",
-        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/cortex-m4",
-        "ET_KERNELS_DIR": "$env{HOME}/executorch/executorch-build/cortex-m4-first_et"
+        "EXECUTORCH_BUILD_DIR": "$env{HOME}/executorch/executorch-build/cortex-m4"
       }
     }
   ],

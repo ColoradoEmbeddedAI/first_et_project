@@ -20,16 +20,18 @@ endif()
 # #include "executorch/runtime/..." resolves correctly.
 set(EXECUTORCH_SRC_DIR "$ENV{HOME}/executorch")
 
-# This project's selective kernels library (only the ops tiny_model.pte uses)
-# lives in its own build tree, so the shared trees of setup part 1C stay
-# untouched. Every other ExecuTorch library comes from EXECUTORCH_BUILD_DIR.
+# The selective kernels library (only the ops tiny_model.pte uses). By default
+# it comes from the shared trees of setup part 1C, whose op list is exactly
+# this model's three ops. If you change the model's ops, build your own
+# kernels tree and pass -DET_KERNELS_DIR=... (see README-installation.md).
+# Every other ExecuTorch library comes from EXECUTORCH_BUILD_DIR.
 if(NOT DEFINED ET_KERNELS_DIR)
     set(ET_KERNELS_DIR ${EXECUTORCH_BUILD_DIR})
 endif()
 if(NOT EXISTS ${ET_KERNELS_DIR}/libexecutorch_selected_kernels.a)
     message(FATAL_ERROR
         "${ET_KERNELS_DIR}/libexecutorch_selected_kernels.a not found.\n"
-        "Build this project's kernels library first: see README-installation.md.")
+        "Run setup part 1C (steps 6 and 7), or see README-installation.md.")
 endif()
 
 message(STATUS "TARGET_PLATFORM:      ${TARGET_PLATFORM}")
